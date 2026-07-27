@@ -54,9 +54,21 @@ def list_quality_options(info: dict) -> list[QualityOption]:
         if fmt.get("vcodec") not in (None, "none") and height:
             heights.add(height)
 
-    options = [QualityOption(i18n.t("quality_best"), "bestvideo+bestaudio/best")]
+    # vcodec^=avc1(H.264)을 우선 시도한다. 유튜브의 "최고 화질" 포맷은 보통
+    # VP9/AV1인데, 프리미어 프로 등 편집 프로그램은 이 코덱들을 지원하지 않는
+    # 경우가 많아 "지원하지 않는 파일 형식"으로 뜬다. H.264가 없는 화질/영상이면
+    # 뒤의 fallback 선택자로 자동으로 넘어간다.
+    options = [
+        QualityOption(
+            i18n.t("quality_best"),
+            "bestvideo[vcodec^=avc1]+bestaudio[acodec^=mp4a]/bestvideo+bestaudio/best",
+        )
+    ]
     for height in sorted(heights, reverse=True):
-        selector = f"bestvideo[height<={height}]+bestaudio/best[height<={height}]"
+        selector = (
+            f"bestvideo[vcodec^=avc1][height<={height}]+bestaudio[acodec^=mp4a]"
+            f"/bestvideo[height<={height}]+bestaudio/best[height<={height}]"
+        )
         options.append(QualityOption(f"{height}p", selector))
     return options
 
